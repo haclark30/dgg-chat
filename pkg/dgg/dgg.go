@@ -8,11 +8,15 @@ import (
 	"github.com/gorilla/websocket"
 )
 
+const (
+	Message = "MSG"
+	History = "HISTORY"
+	Names   = "NAMES"
+	Join    = "JOIN"
+	Quit    = "QUIT"
+)
+
 // Represents a new message coming from dgg chat websocket
-type NewMessage struct {
-	Nick    string
-	Message string
-}
 
 type MessageWriter interface {
 	WriteMessage(msg string)

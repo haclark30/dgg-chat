@@ -66,20 +66,29 @@ func main() {
 				case websocket.TextMessage:
 					strMsg := string(message)
 					msgSplit := strings.SplitN(strMsg, " ", 2)
-					if msgSplit[0] == "MSG" {
-						var msgJson map[string]any
-						err := json.Unmarshal([]byte(msgSplit[1]), &msgJson)
-						if err != nil {
-							log.Printf("error, got %s", msgSplit[1])
-						} else {
-							log.Println("got message", msgJson)
-							msg := dgg.NewMessage{
-								Nick:    msgJson["nick"].(string),
-								Message: msgJson["data"].(string)}
-							p.Send(msg)
-						}
-					} else {
-						log.Println("found other message type: ", msgSplit[0], msgSplit[1])
+					switch msgSplit[0] {
+					case dgg.Message:
+						var msg dgg.NewMessage
+						json.NewDecoder(strings.NewReader(msgSplit[1])).Decode(&msg)
+						log.Println("got msg: ", msg)
+						p.Send(msg)
+					case dgg.History:
+						// history is a list of messages, so send them through this recursively?
+						msgSplitEnd := len(msgSplit[1]) - 2
+						var msg dgg.HistoryMessage = strings.Split(
+							msgSplit[1][2:msgSplitEnd], "\",\"")
+						log.Println("history message: ", msg[0])
+						log.Println("history message: ", msg[len(msg)-1])
+					case dgg.Names:
+						// populate initial nick list
+						var msg dgg.NamesMessage
+						json.NewDecoder(strings.NewReader(msgSplit[1])).Decode(&msg)
+					case dgg.Join:
+						// add to nick list
+					case dgg.Quit:
+						// remove from nick list
+					default:
+						log.Println("found other message type: ", msgSplit[0])
 					}
 				}
 			}
